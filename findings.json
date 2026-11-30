@@ -1,0 +1,58 @@
+{
+ "scope": "chjo-profile Worker 서버 코드 src/index.js (배포본 소스맵에서 복원). public/ 정적 파일은 범위 밖",
+ "authorization": "own project (chjogit), 사용자 요청에 따른 방어 목적 리뷰",
+ "findings": [
+  {
+   "id": "F1",
+   "title": "정적 페이지(/edit 포함)에 보안 헤더(CSP, frame-ancestors)를 Worker가 붙이지 않음",
+   "file": "src/index.js",
+   "line": 237,
+   "evidence": "return env.ASSETS.fetch(req);",
+   "likelihood": "low",
+   "impact": "medium",
+   "severity": "low",
+   "status": "hardening",
+   "found_by": "claude",
+   "fix": "ASSETS 응답에 Content-Security-Policy(frame-ancestors 'none' 포함), Referrer-Policy, X-Content-Type-Options 헤더 추가. 편집 API는 SameSite=Lax 쿠키와 Origin 검사로 이미 막혀 있어 hardening으로 분류"
+  },
+  {
+   "id": "F2",
+   "title": "로그아웃이 쿠키만 지우고 서명된 세션 토큰은 만료(12시간)까지 유효",
+   "file": "src/index.js",
+   "line": 231,
+   "evidence": "return json({ ok: true }, 200, { \"set-cookie\": cookieHeader(COOKIE, \"\", 0) });",
+   "likelihood": "low",
+   "impact": "medium",
+   "severity": "low",
+   "status": "hardening",
+   "found_by": "claude",
+   "fix": "필요하면 KV에 세션 버전 값을 두고 로그아웃 때 올려서 이전 토큰을 무효화. 쿠키가 HttpOnly·Secure라 탈취 경로가 좁음"
+  },
+  {
+   "id": "F3",
+   "title": "링크 저장 크기 제한이 content-length 헤더에만 의존",
+   "file": "src/index.js",
+   "line": 180,
+   "evidence": "if (Number(req.headers.get(\"content-length\") || 0) > 10_000) return json({ error: \"요청이 너무 큽니다.\" }, 413);",
+   "likelihood": "low",
+   "impact": "low",
+   "severity": "low",
+   "status": "hardening",
+   "found_by": "claude",
+   "fix": "req.text()로 읽은 뒤 길이를 다시 확인. 로그인한 본인만 도달 가능한 경로라 영향 낮음"
+  },
+  {
+   "id": "F4",
+   "title": "개발용 로그인 경로가 배포본 코드에 남아 있음 (배포 설정에 DEV_LOGIN 없음 확인)",
+   "file": "src/index.js",
+   "line": 234,
+   "evidence": "if (!env.DEV_LOGIN || ![\"localhost\", \"127.0.0.1\"].includes(new URL(req.url).hostname)) return new Response(\"Not found\", { status: 404 });",
+   "likelihood": "low",
+   "impact": "low",
+   "severity": "low",
+   "status": "hardening",
+   "found_by": "claude",
+   "fix": "사용자가 대시보드에서 DEV_LOGIN 미설정 확인(2026-11-30). 현재는 항상 404. 원하면 배포 빌드에서 이 경로를 빼서 실수로 값이 들어가도 열리지 않게 함"
+  }
+ ]
+}
